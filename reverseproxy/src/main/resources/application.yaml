@@ -1,0 +1,58 @@
+spring:
+  application:
+    name: reverseproxy
+
+server:
+  port: 8443
+  # TLS termination with the certificate issued from the HW1 intermediate CA
+  # (see pki/issue-proxy-cert.sh). The chain file holds proxy cert + intermediate,
+  # so clients only need root/ca.crt to validate it.
+  ssl:
+    enabled: true
+    certificate: ${PROXY_TLS_CERT:file:../intermediate/certs/org.iground.proxy/org.iground.proxy-chain.crt}
+    certificate-private-key: ${PROXY_TLS_KEY:file:../intermediate/certs/org.iground.proxy/org.iground.proxy.pem}
+    protocol: TLS
+    enabled-protocols: TLSv1.3,TLSv1.2
+  # The proxy writes its own error bodies; never leak stack traces.
+  error:
+    include-stacktrace: never
+    include-message: never
+
+proxy:
+  connect-timeout: 2s
+  read-timeout: 10s
+
+  # Routing rules: first matching path prefix wins.
+  # target-url is the backend base URL; the request path is appended to it.
+  # strip-prefix: true would turn /service1/x into /x on the backend.
+  routes:
+    - id: service1
+      path-prefix: /service1
+      target-url: ${BACKEND1_URL:http://127.0.0.1:8081}
+      strip-prefix: false
+      require-api-key: true
+    - id: service2
+      path-prefix: /service2
+      target-url: ${BACKEND2_URL:http://127.0.0.1:8082}
+      strip-prefix: false
+      require-api-key: true
+
+  auth:
+    header-name: X-API-Key
+    # Set PROXY_API_KEYS (comma-separated) to replace these without touching the code.
+    # The defaults exist only so the demo works out of the box.
+    api-keys: ${PROXY_API_KEYS:demo-key-alice,demo-key-bob}
+
+  # Token bucket per client IP: up to `capacity` requests in a burst,
+  # then `refill-tokens` new requests allowed every `refill-period`.
+  rate-limit:
+    enabled: true
+    capacity: 10
+    refill-tokens: 5
+    refill-period: 1s
+
+logging:
+  file:
+    name: logs/reverseproxy.log
+  level:
+    eu.iground.lab4_cs: INFO

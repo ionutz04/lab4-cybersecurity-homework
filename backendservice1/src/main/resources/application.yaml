@@ -1,0 +1,8 @@
+server:
+    # Only reachable through the reverse proxy, never directly from the network.
+    address: 127.0.0.1
+    port: 8081
+
+spring:
+    application:
+        name: backendservice1
