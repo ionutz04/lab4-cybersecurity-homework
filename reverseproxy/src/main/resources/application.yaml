@@ -1,6 +1,11 @@
 spring:
   application:
     name: reverseproxy
+  mvc:
+    # The proxy forwards bodies as raw bytes; Spring must not parse form bodies first.
+    formcontent:
+      filter:
+        enabled: false
 
 server:
   port: 8443
