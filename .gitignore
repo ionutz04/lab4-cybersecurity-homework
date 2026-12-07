@@ -31,3 +31,12 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Secrets: private keys never go in the repository ###
+**/private/
+*.pem
+!**/*.crt
+
+### Runtime ###
+logs/
+**/logs/
